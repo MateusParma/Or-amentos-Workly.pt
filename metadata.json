@@ -1,0 +1,7 @@
+{
+  "name": "Workly.pt - Ferramenta Inteligente",
+  "description": "Ferramenta oficial Workly.pt para criar orçamentos, laudos e garantias com inteligência artificial.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
