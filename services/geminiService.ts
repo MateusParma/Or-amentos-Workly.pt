@@ -1,4 +1,3 @@
-
 import { GoogleGenAI, GenerateContentResponse } from '@google/genai';
 import type { QuoteData, QuoteStep, Currency, TechnicalReportData, PhotoAnalysis, ReportSection, WarrantyData } from '../types';
 
@@ -27,13 +26,17 @@ const getApiKey = (): string | undefined => {
   return undefined;
 };
 
+// Inicialização segura: Não lança erro se a chave faltar na carga da página
 const apiKey = getApiKey();
+const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
-if (!apiKey) {
-    throw new Error("API Key não encontrada. Por favor, configure a variável de ambiente 'VITE_API_KEY' (ou 'API_KEY') nas configurações do seu projeto no Vercel.");
-}
-
-const ai = new GoogleGenAI({ apiKey });
+// Função auxiliar para garantir que a IA está pronta ou lançar erro amigável
+const getAiClient = () => {
+    if (!ai) {
+        throw new Error("A chave da API não foi encontrada. Por favor, configure a variável 'VITE_API_KEY' nas configurações do projeto no Vercel.");
+    }
+    return ai;
+};
 
 async function fileToGenerativePart(file: File): Promise<{ inlineData: { data: string; mimeType: string; } }> {
   const base64EncodedDataPromise = new Promise<string>((resolve) => {
@@ -128,7 +131,7 @@ export async function extractItemsFromImage(image: File): Promise<string[]> {
         Se não houver texto legível ou itens claros, retorne um array vazio [].
     `;
 
-    const response = await runWithRetry<GenerateContentResponse>(() => ai.models.generateContent({
+    const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
         model,
         contents: { parts: [{ text: prompt }, imagePart] },
         config: { responseMimeType: 'application/json' }
@@ -171,7 +174,7 @@ export async function validateDescription(description: string): Promise<{ isVali
     `;
 
     try {
-        const response = await runWithRetry<GenerateContentResponse>(() => ai.models.generateContent({
+        const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
             model,
             contents: { parts: [{ text: prompt }] },
             config: { responseMimeType: 'application/json' }
@@ -237,12 +240,13 @@ O JSON deve ter a seguinte estrutura:
 }`;
 
     // Utiliza a função de retry para chamar a API
-    const response = await runWithRetry<GenerateContentResponse>(() => ai.models.generateContent({
+    const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
         model,
         contents: { parts: [textPart, ...imageParts] },
         config: {
             systemInstruction: systemInstruction,
             tools: [{ googleSearch: {} }],
+            responseMimeType: 'application/json' // OBRIGATÓRIO PARA EVITAR ERROS DE PARSING
         },
     }));
 
@@ -302,11 +306,12 @@ export async function generateSingleQuoteStep(itemDescription: string, city: str
         }
     `;
 
-    const response = await runWithRetry<GenerateContentResponse>(() => ai.models.generateContent({
+    const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
         model,
         contents: { parts: [{ text: prompt }] },
         config: {
             tools: [{ googleSearch: {} }],
+            responseMimeType: 'application/json' // OBRIGATÓRIO PARA EVITAR ERROS DE PARSING
         },
     }));
 
@@ -346,9 +351,10 @@ export async function generateReportSection(topic: string): Promise<ReportSectio
         }
     `;
 
-    const response = await runWithRetry<GenerateContentResponse>(() => ai.models.generateContent({
+    const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
         model,
-        contents: { parts: [{ text: prompt }] }
+        contents: { parts: [{ text: prompt }] },
+        config: { responseMimeType: 'application/json' }
     }));
 
     try {
@@ -439,7 +445,7 @@ export async function generateTechnicalReport(quote: QuoteData, images: File[], 
     }
     `;
 
-    const response = await runWithRetry<GenerateContentResponse>(() => ai.models.generateContent({
+    const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
         model,
         contents: { parts: parts },
         config: {
@@ -562,7 +568,7 @@ export async function generateDirectTechnicalReport(
       }
     }`;
 
-    const response = await runWithRetry<GenerateContentResponse>(() => ai.models.generateContent({
+    const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
         model,
         contents: { parts: parts },
         config: {
@@ -615,7 +621,7 @@ export async function analyzeImageForReport(image: File): Promise<{ legend: stri
         Exemplo: {"legend": "Infiltração em Parede", "description": "Observa-se mancha de humidade com eflorescência na zona inferior da alvenaria."}
     `;
 
-    const response = await runWithRetry<GenerateContentResponse>(() => ai.models.generateContent({
+    const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
         model,
         contents: { parts: [textPart, imagePart] },
         config: {
@@ -666,7 +672,7 @@ export async function generateWarrantyTerm(
         }
     `;
 
-    const response = await runWithRetry<GenerateContentResponse>(() => ai.models.generateContent({
+    const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
         model,
         contents: { parts: [{ text: prompt }] },
         config: { responseMimeType: 'application/json' }

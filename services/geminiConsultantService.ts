@@ -1,4 +1,3 @@
-
 import { GoogleGenAI, GenerateContentResponse } from '@google/genai';
 
 // Retrieve API Key (Same logic as geminiService)
@@ -20,12 +19,17 @@ const getApiKey = (): string | undefined => {
   return undefined;
 };
 
+// Inicialização segura
 const apiKey = getApiKey();
-if (!apiKey) {
-    throw new Error("API Key não encontrada.");
-}
+const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
-const ai = new GoogleGenAI({ apiKey });
+// Helper function
+const getAiClient = () => {
+    if (!ai) {
+        throw new Error("A chave da API não foi encontrada. Configure 'VITE_API_KEY' nas variáveis de ambiente do Vercel.");
+    }
+    return ai;
+};
 
 export interface ChatMessage {
     role: 'user' | 'model';
@@ -68,20 +72,20 @@ export async function sendConsultantMessage(history: ChatMessage[], newMessage: 
         parts: [{ text: msg.text }]
     }));
 
-    // Adiciona a nova mensagem do usuário
-    const chat = ai.chats.create({
-        model: model,
-        config: {
-            systemInstruction: contextPrompt,
-        },
-        history: historyParts
-    });
-
     try {
+        // Adiciona a nova mensagem do usuário usando o cliente seguro
+        const chat = getAiClient().chats.create({
+            model: model,
+            config: {
+                systemInstruction: contextPrompt,
+            },
+            history: historyParts
+        });
+
         const result = await chat.sendMessage({ message: newMessage });
         return result.text || "Desculpe, não consegui processar sua solicitação no momento.";
     } catch (error) {
         console.error("Erro no Consultor IA:", error);
-        return "Ocorreu um erro ao conectar com o consultor. Por favor, tente novamente em instantes.";
+        return "Erro: API Key não configurada ou erro de conexão. Verifique suas configurações.";
     }
 }

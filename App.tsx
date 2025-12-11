@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback, useEffect } from 'react';
 import type { QuoteData, Currency, UserSettings, TechnicalReportData, WarrantyData } from './types';
 import { QuoteInputForm } from './components/QuoteInputForm';
@@ -30,8 +29,8 @@ type Page = 'home' | 'form' | 'report-form' | 'warranty-form' | 'loading' | 'res
 // VERSÃO DO APLICATIVO
 const APP_VERSION = "vWorkly.1.0";
 
-// URL DA LOGO WORKLY
-const WORKLY_LOGO_URL = "https://github.com/MateusParma/nexgenimages/blob/main/Workly%20-%202.PNG?raw=true";
+// URL DA LOGO WORKLY - Corrigida para raw direto sem redirecionamento blob
+const WORKLY_LOGO_URL = "https://raw.githubusercontent.com/MateusParma/nexgenimages/main/Workly%20-%202.PNG";
 
 const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -48,7 +47,15 @@ const LandingPage: React.FC<{ onNavigate: (page: Page) => void }> = ({ onNavigat
     return (
         <div className="flex flex-col items-center justify-center py-12 animate-fade-in text-center">
             <div className="mb-8 transform hover:scale-105 transition duration-500">
-                <img src={WORKLY_LOGO_URL} alt="Workly.pt" className="h-32 w-auto mb-4" />
+                <img 
+                    src={WORKLY_LOGO_URL} 
+                    alt="Workly.pt" 
+                    className="h-32 w-auto mb-4"
+                    onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                        e.currentTarget.parentElement!.innerHTML = '<h1 class="text-4xl font-bold text-primary">Workly.pt</h1>';
+                    }}
+                />
             </div>
             
             <h2 className="text-xl font-medium text-gray-500 mb-6">Ferramenta de Orçamentos Inteligente</h2>
@@ -987,7 +994,18 @@ const App: React.FC = () => {
       <header className="w-full max-w-5xl mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center cursor-pointer" onClick={handleGoHome}>
             {/* NOVO LOGOTIPO NO HEADER */}
-            <img src={WORKLY_LOGO_URL} alt="Workly" className="h-10 w-auto mr-2" />
+             <img 
+                src={WORKLY_LOGO_URL} 
+                alt="Workly" 
+                className="h-10 w-auto mr-2"
+                onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                    const span = document.createElement('span');
+                    span.className = 'text-2xl font-bold text-primary';
+                    span.innerText = 'Workly.pt';
+                    e.currentTarget.parentElement?.appendChild(span);
+                }}
+            />
         </div>
         <nav className="flex items-center space-x-2 sm:space-x-4 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 justify-center sm:justify-end">
             {page !== 'home' && (
