@@ -240,13 +240,13 @@ O JSON deve ter a seguinte estrutura:
 }`;
 
     // Utiliza a função de retry para chamar a API
+    // CORREÇÃO: Removido responseMimeType quando googleSearch está ativo
     const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
         model,
         contents: { parts: [textPart, ...imageParts] },
         config: {
             systemInstruction: systemInstruction,
             tools: [{ googleSearch: {} }],
-            responseMimeType: 'application/json' // OBRIGATÓRIO PARA EVITAR ERROS DE PARSING
         },
     }));
 
@@ -306,12 +306,12 @@ export async function generateSingleQuoteStep(itemDescription: string, city: str
         }
     `;
 
+    // CORREÇÃO: Removido responseMimeType quando googleSearch está ativo
     const response = await runWithRetry<GenerateContentResponse>(() => getAiClient().models.generateContent({
         model,
         contents: { parts: [{ text: prompt }] },
         config: {
             tools: [{ googleSearch: {} }],
-            responseMimeType: 'application/json' // OBRIGATÓRIO PARA EVITAR ERROS DE PARSING
         },
     }));
 
@@ -491,7 +491,7 @@ export async function generateDirectTechnicalReport(
     clientName: string, 
     clientAddress: string, 
     clientNif: string,
-    clientContact: string,
+    clientContact: string, 
     interestedParty: string,
     technician: string,
     companyName: string
